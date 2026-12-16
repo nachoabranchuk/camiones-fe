@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { usuariosApi, gruposApi } from "../services/api";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Eye, KeyRound, Pencil, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import type { User, CreateUserDto, UpdateUserDto, Grupo } from "../types";
 import Modal from "../components/Modal";
@@ -28,6 +28,42 @@ const UsuariosPage = () => {
   const [viewingUsuario, setViewingUsuario] = useState<User | null>(null);
   const [deletingUsuario, setDeletingUsuario] = useState<User | null>(null);
   const [successMessage, setSuccessMessage] = useState("");
+  // Resetear clave (lo hace el administrador)
+  const [reseteando, setReseteando] = useState<User | null>(null);
+  const [claveNueva, setClaveNueva] = useState("");
+  const [claveRepetida, setClaveRepetida] = useState("");
+  const [errorReset, setErrorReset] = useState("");
+
+  const abrirReset = (u: User) => {
+    setReseteando(u);
+    setClaveNueva("");
+    setClaveRepetida("");
+    setErrorReset("");
+  };
+
+  const confirmarReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reseteando) return;
+    if (claveNueva.length < 8) {
+      setErrorReset("La contraseña debe tener al menos 8 caracteres");
+      return;
+    }
+    if (claveNueva !== claveRepetida) {
+      setErrorReset("Las contraseñas no coinciden");
+      return;
+    }
+    try {
+      await usuariosApi.resetearClave(reseteando.id, claveNueva);
+      setSuccessMessage(
+        `Se reseteó la contraseña de ${reseteando.nombre} ${reseteando.apellido}. Pasásela por un medio seguro.`,
+      );
+      setReseteando(null);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message;
+      setErrorReset(msg ?? "No se pudo resetear la contraseña");
+    }
+  };
   const [formData, setFormData] = useState<CreateUserDto>({
     nombre: "",
     apellido: "",
@@ -275,6 +311,16 @@ const UsuariosPage = () => {
                         >
                           <Pencil className="w-4 h-4" aria-hidden="true" />
                         </button>
+                        {hasAccessToAccion("Usuarios.Resetear Clave") && (
+                          <button
+                            onClick={() => abrirReset(usuario)}
+                            className="text-amber-600 hover:text-amber-800"
+                            title="Resetear contraseña"
+                            aria-label="Resetear contraseña"
+                          >
+                            <KeyRound className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
                         {canDelete(usuario) && (
                           <button
                             onClick={() => handleDeleteClick(usuario)}
@@ -593,6 +639,66 @@ const UsuariosPage = () => {
               </button>
             </div>
           </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={!!reseteando}
+        onClose={() => setReseteando(null)}
+        title="Resetear contraseña"
+      >
+        {reseteando && (
+          <form onSubmit={confirmarReset} className="space-y-4">
+            <p className="text-sm text-gray-700">
+              Asignale una contraseña nueva a{" "}
+              <strong>
+                {reseteando.nombre} {reseteando.apellido}
+              </strong>{" "}
+              ({reseteando.correo}). Después puede cambiarla desde "Cambiar clave".
+            </p>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">
+                Contraseña nueva
+              </label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                maxLength={72}
+                value={claveNueva}
+                onChange={(e) => setClaveNueva(e.target.value)}
+                className="mt-1 block w-full border border-gray-300 rounded-md py-2 px-3"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">
+                Repetir contraseña
+              </label>
+              <input
+                type="password"
+                required
+                value={claveRepetida}
+                onChange={(e) => setClaveRepetida(e.target.value)}
+                className="mt-1 block w-full border border-gray-300 rounded-md py-2 px-3"
+              />
+            </div>
+            {errorReset && <p className="text-sm text-red-600">{errorReset}</p>}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReseteando(null)}
+                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 bg-brandRed-dark text-white rounded-md hover:bg-brandRed"
+              >
+                Resetear
+              </button>
+            </div>
+          </form>
         )}
       </Modal>
     </div>

@@ -23,6 +23,7 @@ import ConceptosPage from "./pages/ConceptosPage";
 import AuditoriaPage from "./pages/AuditoriaPage";
 import ResguardoPage from "./pages/ResguardoPage";
 import ReporteSueldosPage from "./pages/ReporteSueldosPage";
+import CambiarClavePage from "./pages/CambiarClavePage";
 import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
@@ -84,6 +85,16 @@ function App() {
               <ProtectedRoute seccion="Resguardo">
                 <Layout>
                   <ResguardoPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cambiar-clave"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <CambiarClavePage />
                 </Layout>
               </ProtectedRoute>
             }

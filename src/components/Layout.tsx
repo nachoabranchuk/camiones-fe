@@ -213,6 +213,16 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               </div>
             </div>
             <div className="flex items-center space-x-4">
+              {user && (
+                <Link
+                  to="/cambiar-clave"
+                  className={`text-sm text-white hover:underline ${
+                    isActive("/cambiar-clave") ? "underline" : ""
+                  }`}
+                >
+                  Cambiar clave
+                </Link>
+              )}
               {user ? (
                 <button
                   onClick={() => {

@@ -275,6 +275,14 @@ export const usuariosApi = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/users/${id}`);
   },
+  /** El administrador le asigna una contraseña nueva al usuario */
+  resetearClave: async (id: number, nuevaContrasena: string) => {
+    const response = await api.put<{ message: string }>(
+      `/users/${id}/resetear-clave`,
+      { nuevaContrasena },
+    );
+    return response.data;
+  },
 };
 
 // Auth

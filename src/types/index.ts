@@ -444,6 +444,8 @@ export interface ArchivoResguardo {
   archivo: string;
   tamanioBytes: number;
   fecha: string;
+  /** Segunda copia (OneDrive / Google Drive) si está configurada en el back */
+  copiaExterna?: { carpeta: string; ok: boolean; error?: string } | null;
 }
 
 // ---- Reporte de sueldos ----

@@ -36,7 +36,15 @@ const ResguardoPage = () => {
     setMensaje(null);
     try {
       const r = await resguardoApi.crear();
-      setMensaje({ ok: true, texto: `Resguardo generado: ${r.archivo} (${tamanio(r.tamanioBytes)})` });
+      const externa = r.copiaExterna
+        ? r.copiaExterna.ok
+          ? ` Copia externa guardada en ${r.copiaExterna.carpeta}.`
+          : ` Atención: no se pudo hacer la copia externa (${r.copiaExterna.error ?? "error"}).`
+        : "";
+      setMensaje({
+        ok: !r.copiaExterna || r.copiaExterna.ok,
+        texto: `Resguardo generado: ${r.archivo} (${tamanio(r.tamanioBytes)}).${externa}`,
+      });
       cargar();
     } catch (err) {
       setMensaje({ ok: false, texto: mensajeError(err, "No se pudo generar el resguardo") });

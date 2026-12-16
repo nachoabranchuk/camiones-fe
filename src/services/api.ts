@@ -280,12 +280,14 @@ export const usuariosApi = {
 // Auth
 export const authApi = {
   /** Registra el cierre de sesión en la auditoría (si falla no impide salir) */
+  // Se usa fetch con keepalive: así el pedido se completa aunque justo después
+  // la página navegue a /login (axios lo cancelaría al descargar la página).
   logout: (token: string) =>
-    api
-      .post("/auth/logout", null, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      .catch(() => undefined),
+    fetch(`${API_BASE_URL}/auth/logout`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      keepalive: true,
+    }).catch(() => undefined),
   login: async (correo: string, contrasena: string) => {
     const response = await api.post("/auth/login", { correo, contrasena });
     return response.data;

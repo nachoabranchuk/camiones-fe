@@ -5,7 +5,6 @@ import { useAuth } from "../contexts/AuthContext";
 import type {
   Formulario,
   CreateFormularioDto,
-  UpdateFormularioDto,
   Modulo,
   Accion,
 } from "../types";

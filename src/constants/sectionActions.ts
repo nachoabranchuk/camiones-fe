@@ -53,6 +53,12 @@ export const SECTION_ACTIONS: Record<string, string[]> = {
     "Editar Tipo de Carga",
     "Eliminar Tipo de Carga",
   ],
+  Ubicaciones: [
+    "Ver Ubicaciones",
+    "Crear Ubicacion",
+    "Editar Ubicacion",
+    "Eliminar Ubicacion",
+  ],
   // Reportes
   Reportes: ["Ver Reportes"],
 };

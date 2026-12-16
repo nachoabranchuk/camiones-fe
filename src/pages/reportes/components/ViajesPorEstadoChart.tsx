@@ -50,13 +50,13 @@ export default function ViajesPorEstadoChart({
               cx="50%"
               cy="50%"
               outerRadius={100}
-              label={({ name, cantidad }) => `${name}: ${cantidad}`}
+              label={({ name, value }) => `${name}: ${value}`}
             >
               {chartData.map((_, index) => (
                 <Cell key={index} fill={COLORS[index % COLORS.length]} />
               ))}
             </Pie>
-            <Tooltip formatter={(value: number) => [value, "Cantidad"]} />
+            <Tooltip formatter={(value) => [value, "Cantidad"]} />
             <Legend />
           </PieChart>
         </ResponsiveContainer>

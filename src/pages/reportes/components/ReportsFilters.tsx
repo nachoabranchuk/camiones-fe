@@ -92,7 +92,7 @@ export default function ReportsFilters({
           <label className="block text-xs text-gray-500 mb-1">Estado</label>
           <select
             value={estado}
-            onChange={(e) => setEstado(e.target.value)}
+            onChange={(e) => setEstado(e.target.value as typeof estado)}
             className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm"
           >
             {ESTADOS.map((o) => (

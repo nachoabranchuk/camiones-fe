@@ -9,18 +9,7 @@ import type {
   Formulario,
 } from "../types";
 import Modal from "../components/Modal";
-
-/** Formularios del módulo Seguridad: no se permite desmarcarlos en el grupo Admin */
-const FORMULARIOS_SEGURIDAD = [
-  "Gestionar Modulos",
-  "Gestionar Grupos",
-  "Gestionar Formularios",
-  "Ver Acciones",
-  "Gestionar Usuarios",
-];
-
-const isFormularioSeguridad = (formulario: Formulario) =>
-  FORMULARIOS_SEGURIDAD.includes(formulario.nombre);
+import PermisosTree, { clavePermiso } from "../components/PermisosTree";
 
 const NOMBRE_GRUPO_ADMIN = "admin";
 
@@ -41,8 +30,9 @@ const GruposPage = () => {
   const [formData, setFormData] = useState<CreateGrupoDto>({
     nombre: "",
     estaActivo: true,
-    formulariosIds: [],
   });
+  const [permisos, setPermisos] = useState<Set<string>>(new Set());
+  const [errorForm, setErrorForm] = useState<string | null>(null);
 
   useEffect(() => {
     loadData();
@@ -79,7 +69,9 @@ const GruposPage = () => {
 
   const handleCreate = () => {
     setEditingGrupo(null);
-    setFormData({ nombre: "", estaActivo: true, formulariosIds: [] });
+    setFormData({ nombre: "", estaActivo: true });
+    setPermisos(new Set());
+    setErrorForm(null);
     setIsModalOpen(true);
   };
 
@@ -88,29 +80,44 @@ const GruposPage = () => {
     setFormData({
       nombre: grupo.nombre,
       estaActivo: grupo.estaActivo,
-      formulariosIds: grupo.formularios?.map((f) => f.id) || [],
     });
+    setPermisos(
+      new Set(
+        (grupo.permisos ?? []).map((p) => clavePermiso(p.formularioId, p.accionId)),
+      ),
+    );
+    setErrorForm(null);
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isEditingAdminReadOnly) return; // No enviar si es solo lectura (Admin)
+    setErrorForm(null);
+    const payload: CreateGrupoDto = {
+      ...formData,
+      permisos: Array.from(permisos).map((k) => {
+        const [formularioId, accionId] = k.split("-").map(Number);
+        return { formularioId, accionId };
+      }),
+    };
     try {
       if (editingGrupo) {
-        await gruposApi.update(editingGrupo.id, formData as UpdateGrupoDto);
+        await gruposApi.update(editingGrupo.id, payload as UpdateGrupoDto);
 
         // Refresh permissions when grupo is updated, as it may affect current user's permissions
         if (currentUser) {
           await refreshPermissions();
         }
       } else {
-        await gruposApi.create(formData);
+        await gruposApi.create(payload);
       }
       setIsModalOpen(false);
       loadData();
     } catch (error) {
-      console.error("Error saving grupo:", error);
+      const msg = (error as { response?: { data?: { message?: string | string[] } } })
+        ?.response?.data?.message;
+      setErrorForm(Array.isArray(msg) ? msg.join(", ") : msg ?? "No se pudo guardar el grupo");
     }
   };
 
@@ -127,35 +134,10 @@ const GruposPage = () => {
       setDeletingGrupo(null);
       loadData();
     } catch (error) {
-      console.error("Error deleting grupo:", error);
+      const msg = (error as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message;
+      alert(msg ?? "No se pudo eliminar el grupo");
     }
-  };
-
-  const toggleFormulario = (formulario: Formulario) => {
-    if (isEditingAdminReadOnly) return;
-    const isAdminGroup =
-      editingGrupo?.nombre?.trim().toLowerCase() === NOMBRE_GRUPO_ADMIN;
-    if (isAdminGroup && isFormularioSeguridad(formulario)) return;
-    const formularioId = formulario.id;
-    const currentIds = formData.formulariosIds || [];
-    if (currentIds.includes(formularioId)) {
-      setFormData({
-        ...formData,
-        formulariosIds: currentIds.filter((id) => id !== formularioId),
-      });
-    } else {
-      setFormData({
-        ...formData,
-        formulariosIds: [...currentIds, formularioId],
-      });
-    }
-  };
-
-  const isCheckboxDisabledForFormulario = (formulario: Formulario) => {
-    if (isEditingAdminReadOnly) return true;
-    if (editingGrupo?.nombre?.trim().toLowerCase() !== NOMBRE_GRUPO_ADMIN)
-      return false;
-    return isFormularioSeguridad(formulario);
   };
 
   if (loading) {
@@ -222,7 +204,8 @@ const GruposPage = () => {
                       </div>
                       {grupo.formularios && (
                         <p className="text-sm text-gray-500 mt-1">
-                          {grupo.formularios.length} formulario(s)
+                          {grupo.formularios.length} formulario(s) ·{" "}
+                          {grupo.permisos?.length ?? 0} acción(es)
                         </p>
                       )}
                       {grupo.usuarios && (
@@ -333,62 +316,21 @@ const GruposPage = () => {
               <span className="ml-2 text-sm text-gray-700">Activo</span>
             </label>
           </div>
-          {editingGrupo?.nombre?.trim().toLowerCase() === NOMBRE_GRUPO_ADMIN &&
-            !isEditingAdminReadOnly && (
-              <p className="mb-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-                Los formularios del módulo Seguridad (Módulos, Grupos,
-                Formularios, Acciones, Usuarios) no se pueden desmarcar en el
-                grupo Admin para evitar perder acceso.
-              </p>
-            )}
+          {errorForm && (
+            <div className="mb-3 p-2 bg-red-50 text-red-700 text-sm rounded">
+              {errorForm}
+            </div>
+          )}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Formularios
+              Permisos (formularios y acciones)
             </label>
-            <div className="max-h-48 overflow-y-auto border border-gray-300 rounded-md p-2">
-              {formularios.length === 0 ? (
-                <p className="text-sm text-gray-500">
-                  No hay formularios disponibles
-                </p>
-              ) : (
-                formularios.map((formulario) => {
-                  const disabled = isCheckboxDisabledForFormulario(formulario);
-                  return (
-                    <label
-                      key={formulario.id}
-                      className={`flex items-center py-1 ${
-                        disabled ? "text-gray-500" : ""
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={
-                          formData.formulariosIds?.includes(formulario.id) ||
-                          false
-                        }
-                        onChange={() => toggleFormulario(formulario)}
-                        disabled={disabled}
-                        className="rounded border-gray-300 text-yellow-600 focus:ring-yellow-500 disabled:opacity-60 disabled:cursor-not-allowed"
-                      />
-                      <span className="ml-2 text-sm text-gray-700">
-                        {formulario.nombre}
-                        {formulario.modulo && (
-                          <span className="text-gray-500">
-                            {" "}
-                            ({formulario.modulo.nombre})
-                          </span>
-                        )}
-                        {disabled && isEditingAdminReadOnly
-                          ? ""
-                          : disabled
-                          ? " (obligatorio en Admin)"
-                          : ""}
-                      </span>
-                    </label>
-                  );
-                })
-              )}
-            </div>
+            <PermisosTree
+              formularios={formularios}
+              seleccionados={permisos}
+              onChange={setPermisos}
+              disabled={isEditingAdminReadOnly}
+            />
           </div>
           <div className="flex justify-end space-x-2">
             <button
@@ -424,13 +366,11 @@ const GruposPage = () => {
               ¿Está seguro de eliminar el grupo{" "}
               <strong>{deletingGrupo.nombre}</strong>?
             </p>
-            {(deletingGrupo.formularios &&
-              deletingGrupo.formularios.length > 0) ||
-            (deletingGrupo.usuarios && deletingGrupo.usuarios.length > 0) ? (
+            {deletingGrupo.formularios && deletingGrupo.formularios.length > 0 ? (
               <p className="mb-4 text-sm text-red-600">
-                Advertencia: Este grupo tiene{" "}
-                {deletingGrupo.formularios?.length || 0} formulario(s) y{" "}
-                {deletingGrupo.usuarios?.length || 0} usuario(s) asociado(s).
+                Advertencia: este grupo tiene permisos sobre{" "}
+                {deletingGrupo.formularios.length} formulario(s). Si tiene usuarios
+                asignados no se podrá eliminar.
               </p>
             ) : null}
             <div className="flex justify-end space-x-2">

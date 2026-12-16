@@ -106,7 +106,7 @@ const UsuariosPage = () => {
           estaActivo: formData.estaActivo,
           gruposIds: formData.gruposIds,
         };
-        const updatedUser = await usuariosApi.update(
+        await usuariosApi.update(
           editingUsuario.id,
           updateData,
         );

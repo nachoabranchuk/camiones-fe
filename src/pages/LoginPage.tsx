@@ -79,10 +79,7 @@ const LoginPage = () => {
         console.log("Debug Info (detailed):", debugInfo);
         if (accionesMatch) {
           console.log("=== ACCIONES MATCH VERIFICATION ===");
-          console.log("Total in Constants:", accionesMatch.totalInConstants);
           console.log("Total in DB:", accionesMatch.totalInDb);
-          console.log("Missing in DB:", accionesMatch.missingInDb);
-          console.log("Extra in DB:", accionesMatch.extraInDb);
           console.log("===================================");
         }
         console.log("==============================");

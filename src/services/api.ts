@@ -16,6 +16,9 @@ import type {
   CreateUserDto,
   UpdateUserDto,
   Marca,
+  Ubicacion,
+  CreateUbicacionDto,
+  UpdateUbicacionDto,
   TipoCarga,
   Chofer,
   Camion,
@@ -266,16 +269,6 @@ export const authApi = {
     const response = await api.post("/auth/login", { correo, contrasena });
     return response.data;
   },
-  register: async (data: {
-    nombre: string;
-    apellido: string;
-    correo: string;
-    contrasena: string;
-    telefono: string;
-  }) => {
-    const response = await api.post("/auth/register", data);
-    return response.data;
-  },
   requestPasswordReset: async (correo: string) => {
     const response = await api.post<{ message: string }>(
       "/auth/request-password-reset",
@@ -368,6 +361,21 @@ export const marcasApi = {
   delete: (id: string) => api.delete(`/marcas/${id}`),
 };
 
+// Ubicaciones (origen / destino de los viajes)
+export const ubicacionesApi = {
+  getAll: (activoOnly = true) =>
+    api
+      .get<Ubicacion[]>("/ubicaciones", { params: { activo: activoOnly } })
+      .then((r) => r.data),
+  getById: (id: string) =>
+    api.get<Ubicacion>(`/ubicaciones/${id}`).then((r) => r.data),
+  create: (data: CreateUbicacionDto) =>
+    api.post<Ubicacion>("/ubicaciones", data).then((r) => r.data),
+  update: (id: string, data: UpdateUbicacionDto) =>
+    api.put<Ubicacion>(`/ubicaciones/${id}`, data).then((r) => r.data),
+  delete: (id: string) => api.delete(`/ubicaciones/${id}`),
+};
+
 // Tipos de Carga
 export const tiposCargaApi = {
   getAll: (activoOnly = true) =>
@@ -419,6 +427,10 @@ export const viajesApi = {
     api.post<Viaje>("/viajes", data).then((r) => r.data),
   update: (id: string, data: UpdateViajeDto) =>
     api.put<Viaje>(`/viajes/${id}`, data).then((r) => r.data),
+  iniciar: (id: string) =>
+    api.put<Viaje>(`/viajes/${id}/iniciar`).then((r) => r.data),
+  cancelar: (id: string) =>
+    api.put<Viaje>(`/viajes/${id}/cancelar`).then((r) => r.data),
   finalizar: (id: string, data: FinalizarViajeDto) =>
     api.put<Viaje>(`/viajes/${id}/finalizar`, data).then((r) => r.data),
   delete: (id: string) => api.delete(`/viajes/${id}`),

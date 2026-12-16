@@ -17,6 +17,7 @@ import ChoferesPage from "./pages/ChoferesPage";
 import CamionesPage from "./pages/CamionesPage";
 import MarcasPage from "./pages/MarcasPage";
 import TiposCargaPage from "./pages/TiposCargaPage";
+import UbicacionesPage from "./pages/UbicacionesPage";
 import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
@@ -138,6 +139,16 @@ function App() {
               <ProtectedRoute seccion="Tipos de Carga">
                 <Layout>
                   <TiposCargaPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/ubicaciones"
+            element={
+              <ProtectedRoute seccion="Ubicaciones">
+                <Layout>
+                  <UbicacionesPage />
                 </Layout>
               </ProtectedRoute>
             }

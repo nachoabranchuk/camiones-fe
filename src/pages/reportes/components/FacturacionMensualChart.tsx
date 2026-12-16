@@ -52,7 +52,7 @@ export default function FacturacionMensualChart({
             <XAxis dataKey="mes" stroke="#6b7280" fontSize={12} />
             <YAxis stroke="#6b7280" fontSize={12} tickFormatter={(v) => `$${formatMoney(v)}`} />
             <Tooltip
-              formatter={(value: number) => [`$${formatMoney(value)}`, "Total"]}
+              formatter={(value) => [`$${formatMoney(Number(value ?? 0))}`, "Total"]}
               labelFormatter={(label) => `Mes: ${label}`}
             />
             <Legend />

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { marcasApi } from "../services/api";
 import { Pencil, Trash2 } from "lucide-react";
-import type { Marca, CreateMarcaDto, UpdateMarcaDto } from "../types";
+import type { Marca, CreateMarcaDto } from "../types";
 import Modal from "../components/Modal";
 import { useAuth } from "../contexts/AuthContext";
 

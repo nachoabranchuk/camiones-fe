@@ -4,6 +4,7 @@ import {
   choferesApi,
   camionesApi,
   tiposCargaApi,
+  ubicacionesApi,
 } from "../services/api";
 import { Pencil, Trash2 } from "lucide-react";
 import type {
@@ -11,15 +12,28 @@ import type {
   Chofer,
   Camion,
   TipoCarga,
+  Ubicacion,
   CreateViajeDto,
   EstadoViaje,
 } from "../types";
 import Modal from "../components/Modal";
+import SearchableSelect from "../components/SearchableSelect";
 import { useAuth } from "../contexts/AuthContext";
 
 const ESTADOS: EstadoViaje[] = ["PENDIENTE", "EN_CURSO", "FINALIZADO", "CANCELADO"];
 
-const getToday = () => new Date().toISOString().slice(0, 10);
+/** Fecha de hoy en hora local (toISOString usa UTC y después de las 21 hs daba el día siguiente) */
+const getToday = () => {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+};
+const getErrorMessage = (err: unknown, fallback: string) => {
+  const msg = (err as { response?: { data?: { message?: string | string[] } } })
+    ?.response?.data?.message;
+  return Array.isArray(msg) ? msg.join(", ") : msg ?? fallback;
+};
 const formatMoney = (value: number) =>
   Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -29,6 +43,7 @@ const ViajesPage = () => {
   const [choferes, setChoferes] = useState<Chofer[]>([]);
   const [camiones, setCamiones] = useState<Camion[]>([]);
   const [tiposCarga, setTiposCarga] = useState<TipoCarga[]>([]);
+  const [ubicaciones, setUbicaciones] = useState<Ubicacion[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [finalizarModalOpen, setFinalizarModalOpen] = useState(false);
@@ -38,9 +53,9 @@ const ViajesPage = () => {
   const [viajeAEliminar, setViajeAEliminar] = useState<Viaje | null>(null);
   const [viajeACancelar, setViajeACancelar] = useState<Viaje | null>(null);
   const [form, setForm] = useState<CreateViajeDto>({
-    fecha: new Date().toISOString().slice(0, 10),
-    origen: "",
-    destino: "",
+    fecha: getToday(),
+    origenId: "",
+    destinoId: "",
     choferId: "",
     camionId: "",
     tipoCargaId: "",
@@ -57,6 +72,27 @@ const ViajesPage = () => {
     destino?: string;
   }>({ fechaDesde: getToday(), fechaHasta: getToday() });
   const [error, setError] = useState<string | null>(null);
+
+  const opcionesChoferes = choferes.map((c) => ({
+    value: c.id,
+    label: `${c.apellido}, ${c.nombre}`,
+    detalle: `DNI ${c.dni}`,
+  }));
+  const opcionesCamiones = camiones.map((c) => ({
+    value: c.id,
+    label: c.patente,
+    detalle: `${c.marca?.nombre ?? ""} ${c.modelo}`.trim(),
+  }));
+  const opcionesTiposCarga = tiposCarga.map((t) => ({
+    value: t.id,
+    label: t.nombre,
+    detalle: t.unidadMedida,
+  }));
+  const opcionesUbicaciones = ubicaciones.map((u) => ({
+    value: u.id,
+    label: u.nombre,
+    detalle: u.provincia ?? undefined,
+  }));
 
   const loadViajes = () => {
     setLoading(true);
@@ -75,17 +111,18 @@ const ViajesPage = () => {
     choferesApi.getAll(true).then(setChoferes).catch(() => setChoferes([]));
     camionesApi.getAll(true).then(setCamiones).catch(() => setCamiones([]));
     tiposCargaApi.getAll(true).then(setTiposCarga).catch(() => setTiposCarga([]));
+    ubicacionesApi.getAll(true).then(setUbicaciones).catch(() => setUbicaciones([]));
   }, []);
 
   const openCreate = () => {
     setEditing(null);
     setForm({
-      fecha: new Date().toISOString().slice(0, 10),
-      origen: "",
-      destino: "",
-      choferId: choferes[0]?.id ?? "",
-      camionId: camiones[0]?.id ?? "",
-      tipoCargaId: tiposCarga[0]?.id ?? "",
+      fecha: getToday(),
+      origenId: "",
+      destinoId: "",
+      choferId: "",
+      camionId: "",
+      tipoCargaId: "",
       kilometrosEstimados: 0,
       pesoEstimado: 0,
       valor: 0,
@@ -95,12 +132,12 @@ const ViajesPage = () => {
   };
 
   const openEdit = (v: Viaje) => {
-    if (v.estado === "FINALIZADO") return;
+    if (v.estado === "FINALIZADO" || v.estado === "CANCELADO") return;
     setEditing(v);
     setForm({
       fecha: v.fecha.slice(0, 10),
-      origen: v.origen,
-      destino: v.destino,
+      origenId: v.origen?.id ?? "",
+      destinoId: v.destino?.id ?? "",
       choferId: v.chofer?.id ?? v.choferId ?? "",
       camionId: v.camion?.id ?? v.camionId ?? "",
       tipoCargaId: v.tipoCarga?.id ?? v.tipoCargaId ?? "",
@@ -121,6 +158,10 @@ const ViajesPage = () => {
         ? String(form.fecha).trim()
         : getToday(),
     };
+    if (payload.origenId === payload.destinoId) {
+      setError("El origen y el destino deben ser distintos");
+      return;
+    }
     try {
       if (editing) {
         await viajesApi.update(editing.id, payload);
@@ -130,7 +171,7 @@ const ViajesPage = () => {
       setModalOpen(false);
       loadViajes();
     } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? "Error al guardar");
+      setError(getErrorMessage(err, "Error al guardar"));
     }
   };
 
@@ -151,16 +192,16 @@ const ViajesPage = () => {
       setFinalizarModalOpen(false);
       loadViajes();
     } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? "Error al finalizar");
+      setError(getErrorMessage(err, "Error al finalizar"));
     }
   };
 
   const handleIniciar = async (v: Viaje) => {
     try {
-      await viajesApi.update(v.id, { estado: "EN_CURSO" });
+      await viajesApi.iniciar(v.id);
       loadViajes();
-    } catch {
-      setError("Error al iniciar viaje");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Error al iniciar viaje"));
     }
   };
 
@@ -181,8 +222,9 @@ const ViajesPage = () => {
       await viajesApi.delete(viajeAEliminar.id);
       setViajeAEliminar(null);
       loadViajes();
-    } catch {
-      setError("No se pudo eliminar");
+    } catch (err: unknown) {
+      setViajeAEliminar(null);
+      setError(getErrorMessage(err, "No se pudo eliminar"));
     }
   };
 
@@ -241,16 +283,13 @@ const ViajesPage = () => {
         </div>
         <div>
           <label className="block text-xs text-gray-500 mb-1">Chofer</label>
-          <select
+          <SearchableSelect
+            size="sm"
+            emptyLabel="Todos"
+            options={opcionesChoferes}
             value={filters.choferId ?? ""}
-            onChange={(e) => setFilters((f) => ({ ...f, choferId: e.target.value || undefined }))}
-            className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
-          >
-            <option value="">Todos</option>
-            {choferes.map((c) => (
-              <option key={c.id} value={c.id}>{c.apellido}, {c.nombre}</option>
-            ))}
-          </select>
+            onChange={(id) => setFilters((f) => ({ ...f, choferId: id || undefined }))}
+          />
         </div>
         <div>
           <label className="block text-xs text-gray-500 mb-1">Origen</label>
@@ -291,7 +330,7 @@ const ViajesPage = () => {
                   <div className="flex justify-between items-start">
                     <div>
                       <p className="font-medium text-black">
-                        {v.fecha} · {v.origen} → {v.destino}
+                        {v.fecha} · {v.origen?.nombre} → {v.destino?.nombre}
                       </p>
                       <p className="text-sm text-gray-500">
                         Chofer: {v.chofer?.apellido}, {v.chofer?.nombre} · Camión: {v.camion?.patente} · Tipo: {v.tipoCarga?.nombre}
@@ -346,6 +385,7 @@ const ViajesPage = () => {
                         </button>
                       )}
                       {v.estado !== "FINALIZADO" &&
+                        v.estado !== "CANCELADO" &&
                         hasAccessToAccion("Viajes.Editar Viaje") && (
                         <button
                           type="button"
@@ -367,7 +407,8 @@ const ViajesPage = () => {
                           Cancelar
                         </button>
                       )}
-                      {hasAccessToAccion("Viajes.Eliminar Viaje") && (
+                      {v.estado !== "FINALIZADO" &&
+                        hasAccessToAccion("Viajes.Eliminar Viaje") && (
                         <button
                           type="button"
                           onClick={() => handleRequestDelete(v)}
@@ -399,6 +440,7 @@ const ViajesPage = () => {
             <label className="block text-sm font-medium text-gray-700 mb-1">Fecha *</label>
             <input
               type="date"
+              max={getToday()}
               value={form.fecha && form.fecha.length === 10 ? form.fecha : getToday()}
               onChange={(e) => setForm((f) => ({ ...f, fecha: e.target.value || getToday() }))}
               className="w-full border border-gray-300 rounded px-3 py-2"
@@ -408,67 +450,55 @@ const ViajesPage = () => {
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Origen *</label>
-              <input
-                type="text"
-                value={form.origen}
-                onChange={(e) => setForm((f) => ({ ...f, origen: e.target.value }))}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+              <SearchableSelect
                 required
+                placeholder="Buscar origen..."
+                options={opcionesUbicaciones}
+                value={form.origenId}
+                onChange={(id) => setForm((f) => ({ ...f, origenId: id }))}
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Destino *</label>
-              <input
-                type="text"
-                value={form.destino}
-                onChange={(e) => setForm((f) => ({ ...f, destino: e.target.value }))}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+              <SearchableSelect
                 required
+                placeholder="Buscar destino..."
+                options={opcionesUbicaciones.filter((o) => o.value !== form.origenId)}
+                value={form.destinoId}
+                onChange={(id) => setForm((f) => ({ ...f, destinoId: id }))}
               />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4 mb-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Chofer *</label>
-              <select
-                value={form.choferId}
-                onChange={(e) => setForm((f) => ({ ...f, choferId: e.target.value }))}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+              <SearchableSelect
                 required
-              >
-                <option value="">Seleccionar</option>
-                {choferes.map((c) => (
-                  <option key={c.id} value={c.id}>{c.apellido}, {c.nombre}</option>
-                ))}
-              </select>
+                placeholder="Buscar chofer..."
+                options={opcionesChoferes}
+                value={form.choferId}
+                onChange={(id) => setForm((f) => ({ ...f, choferId: id }))}
+              />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Camión *</label>
-              <select
-                value={form.camionId}
-                onChange={(e) => setForm((f) => ({ ...f, camionId: e.target.value }))}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+              <SearchableSelect
                 required
-              >
-                <option value="">Seleccionar</option>
-                {camiones.map((c) => (
-                  <option key={c.id} value={c.id}>{c.patente}</option>
-                ))}
-              </select>
+                placeholder="Buscar patente..."
+                options={opcionesCamiones}
+                value={form.camionId}
+                onChange={(id) => setForm((f) => ({ ...f, camionId: id }))}
+              />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Tipo carga *</label>
-              <select
-                value={form.tipoCargaId}
-                onChange={(e) => setForm((f) => ({ ...f, tipoCargaId: e.target.value }))}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+              <SearchableSelect
                 required
-              >
-                <option value="">Seleccionar</option>
-                {tiposCarga.map((t) => (
-                  <option key={t.id} value={t.id}>{t.nombre}</option>
-                ))}
-              </select>
+                placeholder="Buscar tipo..."
+                options={opcionesTiposCarga}
+                value={form.tipoCargaId}
+                onChange={(id) => setForm((f) => ({ ...f, tipoCargaId: id }))}
+              />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4 mb-4">
@@ -527,7 +557,7 @@ const ViajesPage = () => {
       >
         <p className="mb-4 text-sm text-gray-700">
           ¿Seguro que querés eliminar este viaje{" "}
-          {viajeAEliminar ? `${viajeAEliminar.origen} → ${viajeAEliminar.destino} (${viajeAEliminar.fecha})` : ""}?
+          {viajeAEliminar ? `${viajeAEliminar.origen?.nombre} → ${viajeAEliminar.destino?.nombre} (${viajeAEliminar.fecha})` : ""}?
         </p>
         <div className="flex justify-end gap-2">
           <button
@@ -554,7 +584,7 @@ const ViajesPage = () => {
       >
         <p className="mb-4 text-sm text-gray-700">
           ¿Seguro que querés cancelar este viaje{" "}
-          {viajeACancelar ? `${viajeACancelar.origen} → ${viajeACancelar.destino} (${viajeACancelar.fecha})` : ""}?
+          {viajeACancelar ? `${viajeACancelar.origen?.nombre} → ${viajeACancelar.destino?.nombre} (${viajeACancelar.fecha})` : ""}?
         </p>
         <div className="flex justify-end gap-2">
           <button
@@ -570,11 +600,12 @@ const ViajesPage = () => {
               if (!viajeACancelar) return;
               setError(null);
               try {
-                await viajesApi.update(viajeACancelar.id, { estado: "CANCELADO" });
+                await viajesApi.cancelar(viajeACancelar.id);
                 setViajeACancelar(null);
                 loadViajes();
-              } catch {
-                setError("No se pudo cancelar el viaje");
+              } catch (err: unknown) {
+                setViajeACancelar(null);
+                setError(getErrorMessage(err, "No se pudo cancelar el viaje"));
               }
             }}
             className="px-4 py-2 bg-amber-600 text-white rounded hover:bg-amber-700"

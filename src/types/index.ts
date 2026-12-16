@@ -22,9 +22,19 @@ export interface Grupo {
   nombre: string;
   estaActivo: boolean;
   usuarios?: User[];
-  formularios?: Array<{ id: number; nombre: string }>;
+  /** Formularios en los que el grupo tiene al menos una acción (completo = todas) */
+  formularios?: Array<{ id: number; nombre: string; completo?: boolean }>;
+  /** Acciones puntuales asignadas al grupo */
+  permisos?: GrupoPermiso[];
   gruposPadres?: Grupo[];
   gruposHijos?: Grupo[];
+}
+
+export interface GrupoPermiso {
+  formularioId: number;
+  formulario?: string;
+  accionId: number;
+  accion?: string;
 }
 
 export interface User {
@@ -78,13 +88,13 @@ export interface UpdateAccionDto {
 export interface CreateGrupoDto {
   nombre: string;
   estaActivo?: boolean;
-  formulariosIds?: number[];
+  permisos?: Array<{ formularioId: number; accionId: number }>;
 }
 
 export interface UpdateGrupoDto {
   nombre: string;
   estaActivo?: boolean;
-  formulariosIds?: number[];
+  permisos?: Array<{ formularioId: number; accionId: number }>;
 }
 
 export interface CreateUserDto {
@@ -137,6 +147,24 @@ export interface TipoCarga {
   activo: boolean;
 }
 
+export interface Ubicacion {
+  id: string;
+  nombre: string;
+  provincia: string | null;
+  activo: boolean;
+}
+
+export interface CreateUbicacionDto {
+  nombre: string;
+  provincia?: string;
+  activo?: boolean;
+}
+export interface UpdateUbicacionDto {
+  nombre?: string;
+  provincia?: string;
+  activo?: boolean;
+}
+
 export interface Chofer {
   id: string;
   nombre: string;
@@ -160,8 +188,8 @@ export interface Camion {
 export interface Viaje {
   id: string;
   fecha: string;
-  origen: string;
-  destino: string;
+  origen: Ubicacion;
+  destino: Ubicacion;
   choferId?: string;
   chofer?: Chofer;
   camionId?: string;
@@ -278,8 +306,8 @@ export interface UpdateCamionDto {
 
 export interface CreateViajeDto {
   fecha: string;
-  origen: string;
-  destino: string;
+  origenId: string;
+  destinoId: string;
   choferId: string;
   camionId: string;
   tipoCargaId: string;
@@ -289,15 +317,14 @@ export interface CreateViajeDto {
 }
 export interface UpdateViajeDto {
   fecha?: string;
-  origen?: string;
-  destino?: string;
+  origenId?: string;
+  destinoId?: string;
   choferId?: string;
   camionId?: string;
   tipoCargaId?: string;
   kilometrosEstimados?: number;
   pesoEstimado?: number;
   valor?: number;
-  estado?: EstadoViaje;
 }
 export interface FinalizarViajeDto {
   pesoFinal: number;

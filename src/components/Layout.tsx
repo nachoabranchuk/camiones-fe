@@ -13,6 +13,7 @@ const operacionesItems = [
   { name: "Camiones", href: "/camiones", seccion: "Camiones" },
   { name: "Marcas", href: "/marcas", seccion: "Marcas" },
   { name: "Tipos de Carga", href: "/tipos-carga", seccion: "Tipos de Carga" },
+  { name: "Ubicaciones", href: "/ubicaciones", seccion: "Ubicaciones" },
   { name: "Reportes", href: "/reportes", seccion: "Reportes" },
 ];
 

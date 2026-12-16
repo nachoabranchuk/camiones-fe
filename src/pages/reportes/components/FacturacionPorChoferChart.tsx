@@ -52,7 +52,7 @@ export default function FacturacionPorChoferChart({
             <XAxis type="number" stroke="#6b7280" fontSize={12} tickFormatter={(v) => `$${formatMoney(v)}`} />
             <YAxis type="category" dataKey="chofer" stroke="#6b7280" fontSize={11} width={75} />
             <Tooltip
-              formatter={(value: number) => [`$${formatMoney(value)}`, "Total"]}
+              formatter={(value) => [`$${formatMoney(Number(value ?? 0))}`, "Total"]}
             />
             <Legend />
             <Bar dataKey="total" name="Total facturado" fill="#9A0000" radius={[0, 4, 4, 0]} />

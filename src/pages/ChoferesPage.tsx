@@ -17,6 +17,7 @@ const ChoferesPage = () => {
     dni: "",
     telefono: "",
     email: "",
+    porcentajeComision: 15,
     activo: true,
   });
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +45,7 @@ const ChoferesPage = () => {
       dni: "",
       telefono: "",
       email: "",
+      porcentajeComision: 15,
       activo: true,
     });
     setError(null);
@@ -58,6 +60,7 @@ const ChoferesPage = () => {
       dni: c.dni,
       telefono: c.telefono,
       email: c.email ?? "",
+      porcentajeComision: Number(c.porcentajeComision ?? 15),
       activo: c.activo,
     });
     setError(null);
@@ -142,7 +145,7 @@ const ChoferesPage = () => {
                     </p>
                     <p className="text-sm text-gray-500">
                       DNI: {c.dni} · Tel: {c.telefono}
-                      {c.email ? ` · ${c.email}` : ""} · {c.activo ? "Activo" : "Inactivo"}
+                      {c.email ? ` · ${c.email}` : ""} · Comisión {Number(c.porcentajeComision ?? 0)}% · {c.activo ? "Activo" : "Inactivo"}
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -233,6 +236,29 @@ const ChoferesPage = () => {
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value || undefined }))}
               className="w-full border border-gray-300 rounded px-3 py-2"
             />
+          </div>
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              % de comisión por viaje *
+            </label>
+            <input
+              type="number"
+              required
+              min={0}
+              max={100}
+              step="0.01"
+              value={form.porcentajeComision ?? ""}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  porcentajeComision: e.target.value === "" ? undefined : Number(e.target.value),
+                }))
+              }
+              className="w-full border border-gray-300 rounded px-3 py-2"
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              Se usa para calcular el sueldo: % del valor de cada viaje finalizado del mes.
+            </p>
           </div>
           <div className="mb-4">
             <label className="flex items-center gap-2 text-sm text-gray-700">

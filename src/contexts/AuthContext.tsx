@@ -76,6 +76,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [user?.id]);
 
   const logout = () => {
+    // El token se pasa explícito porque abajo se borra del localStorage
+    const token = localStorage.getItem("accessToken");
+    if (token) void authApi.logout(token);
     setUser(null);
     localStorage.removeItem("user");
     localStorage.removeItem("accessToken");

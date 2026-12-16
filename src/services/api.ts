@@ -42,6 +42,20 @@ import type {
   CreateViajeDto,
   UpdateViajeDto,
   FinalizarViajeDto,
+  Concepto,
+  CreateConceptoDto,
+  UpdateConceptoDto,
+  ConceptoAplicado,
+  CalculoLiquidacion,
+  CalcularLiquidacionDto,
+  Liquidacion,
+  EstadoLiquidacion,
+  AuditoriaSesion,
+  AuditoriaLiquidacion,
+  AuditoriaResguardo,
+  ArchivoResguardo,
+  CostoSueldosReporte,
+  SueldoPorChofer,
 } from "../types";
 
 const API_BASE_URL = "http://localhost:3000";
@@ -265,6 +279,13 @@ export const usuariosApi = {
 
 // Auth
 export const authApi = {
+  /** Registra el cierre de sesión en la auditoría (si falla no impide salir) */
+  logout: (token: string) =>
+    api
+      .post("/auth/logout", null, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .catch(() => undefined),
   login: async (correo: string, contrasena: string) => {
     const response = await api.post("/auth/login", { correo, contrasena });
     return response.data;
@@ -434,6 +455,113 @@ export const viajesApi = {
   finalizar: (id: string, data: FinalizarViajeDto) =>
     api.put<Viaje>(`/viajes/${id}/finalizar`, data).then((r) => r.data),
   delete: (id: string) => api.delete(`/viajes/${id}`),
+};
+
+// Calcular sueldos (liquidaciones)
+export const liquidacionesApi = {
+  getAll: (params?: {
+    anio?: number;
+    mes?: number;
+    choferId?: string;
+    estado?: EstadoLiquidacion;
+  }) => api.get<Liquidacion[]>("/liquidaciones", { params }).then((r) => r.data),
+  getById: (id: string) =>
+    api.get<Liquidacion>(`/liquidaciones/${id}`).then((r) => r.data),
+  viajesLiquidables: (choferId: string, anio: number, mes: number) =>
+    api
+      .get<Viaje[]>("/liquidaciones/viajes-liquidables", {
+        params: { choferId, anio, mes },
+      })
+      .then((r) => r.data),
+  previsualizar: (data: CalcularLiquidacionDto) =>
+    api
+      .post<CalculoLiquidacion>("/liquidaciones/previsualizar", data)
+      .then((r) => r.data),
+  crear: (data: CalcularLiquidacionDto) =>
+    api.post<Liquidacion>("/liquidaciones", data).then((r) => r.data),
+  actualizarConceptos: (id: string, conceptos: ConceptoAplicado[]) =>
+    api
+      .put<Liquidacion>(`/liquidaciones/${id}/conceptos`, { conceptos })
+      .then((r) => r.data),
+  confirmar: (id: string) =>
+    api.put<Liquidacion>(`/liquidaciones/${id}/confirmar`).then((r) => r.data),
+  pagar: (id: string) =>
+    api.put<Liquidacion>(`/liquidaciones/${id}/pagar`).then((r) => r.data),
+  anular: (id: string, motivo: string) =>
+    api
+      .put<Liquidacion>(`/liquidaciones/${id}/anular`, { motivo })
+      .then((r) => r.data),
+};
+
+// Conceptos de liquidación (adicionales / descuentos)
+export const conceptosApi = {
+  getAll: (activoOnly = true) =>
+    api
+      .get<Concepto[]>("/liquidaciones/conceptos", {
+        params: { activo: activoOnly },
+      })
+      .then((r) => r.data),
+  create: (data: CreateConceptoDto) =>
+    api.post<Concepto>("/liquidaciones/conceptos", data).then((r) => r.data),
+  update: (id: string, data: UpdateConceptoDto) =>
+    api
+      .put<Concepto>(`/liquidaciones/conceptos/${id}`, data)
+      .then((r) => r.data),
+  delete: (id: string) => api.delete(`/liquidaciones/conceptos/${id}`),
+};
+
+// Auditoría
+type FiltrosAuditoria = { desde?: string; hasta?: string; usuario?: string };
+export const auditoriaApi = {
+  sesiones: (params?: FiltrosAuditoria & { tipo?: string }) =>
+    api
+      .get<AuditoriaSesion[]>("/auditoria/sesiones", { params })
+      .then((r) => r.data),
+  liquidaciones: (params?: FiltrosAuditoria & { accion?: string }) =>
+    api
+      .get<AuditoriaLiquidacion[]>("/auditoria/liquidaciones", { params })
+      .then((r) => r.data),
+  historialLiquidacion: (id: string) =>
+    api
+      .get<AuditoriaLiquidacion[]>(`/auditoria/liquidaciones/${id}`)
+      .then((r) => r.data),
+  resguardos: (params?: { desde?: string; hasta?: string }) =>
+    api
+      .get<AuditoriaResguardo[]>("/auditoria/resguardos", { params })
+      .then((r) => r.data),
+};
+
+// Resguardo y restauración
+export const resguardoApi = {
+  listar: () => api.get<ArchivoResguardo[]>("/resguardo").then((r) => r.data),
+  crear: () => api.post<ArchivoResguardo>("/resguardo").then((r) => r.data),
+  restaurar: (archivo: string) =>
+    api
+      .post<{ message: string; resguardoPrevio: string }>(
+        "/resguardo/restaurar",
+        { archivo },
+      )
+      .then((r) => r.data),
+  descargar: (archivo: string) =>
+    api
+      .get<Blob>(`/resguardo/${encodeURIComponent(archivo)}/descargar`, {
+        responseType: "blob",
+      })
+      .then((r) => r.data),
+};
+
+// Reportes de sueldos
+export const reportesSueldosApi = {
+  costoSueldos: (anio: number) =>
+    api
+      .get<CostoSueldosReporte>("/reportes/costo-sueldos", { params: { anio } })
+      .then((r) => r.data),
+  porChofer: (anio: number, mes?: number) =>
+    api
+      .get<SueldoPorChofer[]>("/reportes/sueldos-por-chofer", {
+        params: { anio, mes },
+      })
+      .then((r) => r.data),
 };
 
 export default api;

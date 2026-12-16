@@ -172,6 +172,8 @@ export interface Chofer {
   dni: string;
   telefono: string;
   email: string | null;
+  /** % del valor de cada viaje finalizado que cobra el chofer */
+  porcentajeComision: number;
   activo: boolean;
 }
 
@@ -278,6 +280,7 @@ export interface CreateChoferDto {
   dni: string;
   telefono: string;
   email?: string | null;
+  porcentajeComision?: number;
   activo?: boolean;
 }
 export interface UpdateChoferDto {
@@ -286,6 +289,7 @@ export interface UpdateChoferDto {
   dni?: string;
   telefono?: string;
   email?: string | null;
+  porcentajeComision?: number;
   activo?: boolean;
 }
 
@@ -328,4 +332,144 @@ export interface UpdateViajeDto {
 }
 export interface FinalizarViajeDto {
   pesoFinal: number;
+}
+
+// ---- Trabajo de Diploma: Calcular sueldos ----
+export type TipoConcepto = "ADICIONAL" | "DESCUENTO";
+export type ModoCalculo = "MONTO_FIJO" | "PORCENTAJE_BRUTO" | "COMBUSTIBLE";
+export type EstadoLiquidacion = "BORRADOR" | "CONFIRMADA" | "PAGADA" | "ANULADA";
+
+export interface Concepto {
+  id: string;
+  nombre: string;
+  tipo: TipoConcepto;
+  modoCalculo: ModoCalculo;
+  activo: boolean;
+}
+export interface CreateConceptoDto {
+  nombre: string;
+  tipo: TipoConcepto;
+  modoCalculo: ModoCalculo;
+  activo?: boolean;
+}
+export type UpdateConceptoDto = Partial<CreateConceptoDto>;
+
+/** Concepto que se aplica al calcular (lo que se manda al back) */
+export interface ConceptoAplicado {
+  conceptoId: string;
+  descripcion?: string;
+  valor?: number;
+  litros?: number;
+  precioLitro?: number;
+}
+
+export interface LiquidacionConceptoDetalle {
+  concepto: Concepto;
+  descripcion: string | null;
+  valor: number | null;
+  litros: number | null;
+  precioLitro: number | null;
+  monto: number;
+}
+export interface LiquidacionViajeDetalle {
+  viaje: Viaje;
+  valorViaje: number;
+  comision: number;
+}
+
+/** Resultado del cálculo (previsualización o liquidación guardada) */
+export interface CalculoLiquidacion {
+  chofer: Chofer;
+  anio: number;
+  mes: number;
+  porcentajeComision: number;
+  viajes: LiquidacionViajeDetalle[];
+  conceptos: LiquidacionConceptoDetalle[];
+  totalViajes: number;
+  bruto: number;
+  totalAdicionales: number;
+  totalDescuentos: number;
+  neto: number;
+}
+
+export interface Liquidacion extends CalculoLiquidacion {
+  id: string;
+  estado: EstadoLiquidacion;
+  fechaConfirmacion: string | null;
+  fechaPago: string | null;
+  motivoAnulacion: string | null;
+  createdAt: string;
+}
+
+export interface CalcularLiquidacionDto {
+  choferId: string;
+  anio: number;
+  mes: number;
+  conceptos?: ConceptoAplicado[];
+}
+
+// ---- Auditoría ----
+export interface AuditoriaSesion {
+  id: string;
+  usuarioId: number | null;
+  correo: string;
+  tipo: "LOGIN" | "LOGOUT" | "LOGIN_FALLIDO";
+  ip: string | null;
+  userAgent: string | null;
+  fecha: string;
+}
+export interface AuditoriaLiquidacion {
+  id: string;
+  liquidacionId: string;
+  accion: "INSERT" | "UPDATE" | "DELETE";
+  valoresAnteriores: Record<string, unknown> | null;
+  valoresNuevos: Record<string, unknown> | null;
+  usuarioId: number | null;
+  usuarioCorreo: string | null;
+  fecha: string;
+}
+export interface AuditoriaResguardo {
+  id: string;
+  tipo: "RESGUARDO" | "RESTAURACION";
+  archivo: string;
+  tamanioBytes: string | null;
+  exitoso: boolean;
+  detalle: string | null;
+  usuarioCorreo: string | null;
+  fecha: string;
+}
+
+// ---- Resguardo ----
+export interface ArchivoResguardo {
+  archivo: string;
+  tamanioBytes: number;
+  fecha: string;
+}
+
+// ---- Reporte de sueldos ----
+export interface CostoSueldosMes {
+  mes: number;
+  nombre: string;
+  facturado: number;
+  sueldos: number;
+  descuentos: number;
+  margen: number;
+  incidencia: number;
+  liquidaciones: number;
+}
+export interface CostoSueldosReporte {
+  anio: number;
+  meses: CostoSueldosMes[];
+  totalFacturado: number;
+  totalSueldos: number;
+  incidenciaAnual: number;
+}
+export interface SueldoPorChofer {
+  chofer: string;
+  viajes: number;
+  facturado: number;
+  bruto: number;
+  adicionales: number;
+  descuentos: number;
+  neto: number;
 }

@@ -18,6 +18,11 @@ import CamionesPage from "./pages/CamionesPage";
 import MarcasPage from "./pages/MarcasPage";
 import TiposCargaPage from "./pages/TiposCargaPage";
 import UbicacionesPage from "./pages/UbicacionesPage";
+import SueldosPage from "./pages/SueldosPage";
+import ConceptosPage from "./pages/ConceptosPage";
+import AuditoriaPage from "./pages/AuditoriaPage";
+import ResguardoPage from "./pages/ResguardoPage";
+import ReporteSueldosPage from "./pages/ReporteSueldosPage";
 import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
@@ -33,6 +38,56 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route
+            path="/sueldos"
+            element={
+              <ProtectedRoute seccion="Sueldos">
+                <Layout>
+                  <SueldosPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/conceptos"
+            element={
+              <ProtectedRoute seccion="Conceptos">
+                <Layout>
+                  <ConceptosPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/reportes/sueldos"
+            element={
+              <ProtectedRoute seccion="Reporte Sueldos">
+                <Layout>
+                  <ReporteSueldosPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/auditoria"
+            element={
+              <ProtectedRoute seccion="Auditoria">
+                <Layout>
+                  <AuditoriaPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/resguardo"
+            element={
+              <ProtectedRoute seccion="Resguardo">
+                <Layout>
+                  <ResguardoPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/dashboard"
             element={

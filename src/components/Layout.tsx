@@ -14,7 +14,10 @@ const operacionesItems = [
   { name: "Marcas", href: "/marcas", seccion: "Marcas" },
   { name: "Tipos de Carga", href: "/tipos-carga", seccion: "Tipos de Carga" },
   { name: "Ubicaciones", href: "/ubicaciones", seccion: "Ubicaciones" },
+  { name: "Calcular sueldos", href: "/sueldos", seccion: "Sueldos" },
+  { name: "Conceptos de sueldo", href: "/conceptos", seccion: "Conceptos" },
   { name: "Reportes", href: "/reportes", seccion: "Reportes" },
+  { name: "Reporte de sueldos", href: "/reportes/sueldos", seccion: "Reporte Sueldos" },
 ];
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
@@ -31,6 +34,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     { name: "Acciones", href: "/acciones", seccion: "Acciones" },
     { name: "Grupos", href: "/grupos", seccion: "Grupos" },
     { name: "Usuarios", href: "/usuarios", seccion: "Usuarios" },
+    { name: "Auditoría", href: "/auditoria", seccion: "Auditoria" },
+    { name: "Resguardo", href: "/resguardo", seccion: "Resguardo" },
   ];
 
   const isActive = (path: string) => location.pathname === path;

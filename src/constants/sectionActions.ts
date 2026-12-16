@@ -61,6 +61,26 @@ export const SECTION_ACTIONS: Record<string, string[]> = {
   ],
   // Reportes
   Reportes: ["Ver Reportes"],
+  "Reporte Sueldos": ["Ver Reportes"],
+
+  // Sueldos (Trabajo de Diploma)
+  Sueldos: [
+    "Ver Liquidaciones",
+    "Calcular Sueldos",
+    "Confirmar Liquidacion",
+    "Pagar Liquidacion",
+    "Anular Liquidacion",
+  ],
+  Conceptos: [
+    "Ver Conceptos",
+    "Crear Concepto",
+    "Editar Concepto",
+    "Eliminar Concepto",
+  ],
+
+  // Seguridad: auditoría y resguardo
+  Auditoria: ["Ver Auditoria"],
+  Resguardo: ["Realizar Resguardo", "Restaurar Resguardo"],
 };
 
 /** Extrae el nombre de la acción (parte después del último punto) */

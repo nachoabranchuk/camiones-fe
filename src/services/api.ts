@@ -547,7 +547,11 @@ export const resguardoApi = {
   crear: () => api.post<ArchivoResguardo>("/resguardo").then((r) => r.data),
   restaurar: (archivo: string) =>
     api
-      .post<{ message: string; resguardoPrevio: string }>(
+      .post<{
+        message: string;
+        resguardoPrevio: string;
+        huellaVerificada: boolean;
+      }>(
         "/resguardo/restaurar",
         { archivo },
       )

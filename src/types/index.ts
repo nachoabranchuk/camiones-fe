@@ -446,6 +446,12 @@ export interface ArchivoResguardo {
   fecha: string;
   /** Segunda copia (OneDrive / Google Drive) si está configurada en el back */
   copiaExterna?: { carpeta: string; ok: boolean; error?: string } | null;
+  /** Huella SHA256 guardada junto al resguardo (null en resguardos viejos) */
+  huella?: string | null;
+  /** manual (desde el sistema o terminal), automatico (tarea programada) o pre-restauracion */
+  origen?: "manual" | "automatico" | "pre-restauracion";
+  /** Resguardos viejos eliminados por la política de retención */
+  eliminadosPorRetencion?: number;
 }
 
 // ---- Reporte de sueldos ----

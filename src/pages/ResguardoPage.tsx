@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
-import { Download, RotateCcw } from "lucide-react";
+import { Download, RotateCcw, ShieldAlert, ShieldCheck } from "lucide-react";
 import Modal from "../components/Modal";
 import { useAuth } from "../contexts/AuthContext";
 import { resguardoApi } from "../services/api";
 import type { ArchivoResguardo } from "../types";
 import { fechaHora, mensajeError, tamanio } from "../utils/formato";
+
+const ORIGEN: Record<NonNullable<ArchivoResguardo["origen"]>, string> = {
+  manual: "Manual",
+  automatico: "Automático (diario)",
+  "pre-restauracion": "Previo a restaurar",
+};
 
 /** Resguardo (backup) y restauración de la base de datos */
 const ResguardoPage = () => {
@@ -41,9 +47,12 @@ const ResguardoPage = () => {
           ? ` Copia externa guardada en ${r.copiaExterna.carpeta}.`
           : ` Atención: no se pudo hacer la copia externa (${r.copiaExterna.error ?? "error"}).`
         : "";
+      const retencion = r.eliminadosPorRetencion
+        ? ` Se eliminaron ${r.eliminadosPorRetencion} resguardo(s) viejo(s) por la política de retención.`
+        : "";
       setMensaje({
         ok: !r.copiaExterna || r.copiaExterna.ok,
-        texto: `Resguardo generado: ${r.archivo} (${tamanio(r.tamanioBytes)}).${externa}`,
+        texto: `Resguardo generado y verificado: ${r.archivo} (${tamanio(r.tamanioBytes)}).${externa}${retencion}`,
       });
       cargar();
     } catch (err) {
@@ -75,7 +84,7 @@ const ResguardoPage = () => {
       const r = await resguardoApi.restaurar(aRestaurar.archivo);
       setMensaje({
         ok: true,
-        texto: `${r.message}. Antes de restaurar se guardó una copia del estado anterior: ${r.resguardoPrevio}`,
+        texto: `${r.message}${r.huellaVerificada ? " (huella SHA256 verificada)" : ""}. Antes de restaurar se guardó una copia del estado anterior: ${r.resguardoPrevio}`,
       });
       setARestaurar(null);
       cargar();
@@ -94,6 +103,9 @@ const ResguardoPage = () => {
           <h1 className="text-3xl font-bold text-black">Resguardo y restauración</h1>
           <p className="mt-2 text-sm text-gray-600">
             Copias de seguridad completas de la base de datos. La auditoría no se incluye, así una restauración nunca borra la trazabilidad.
+          </p>
+          <p className="mt-1 text-sm text-gray-600">
+            Cada resguardo se verifica y lleva una huella SHA256: si el archivo se daña o se modifica, no se restaura.
           </p>
         </div>
         {puedeResguardar && (
@@ -126,9 +138,30 @@ const ResguardoPage = () => {
                 <li key={r.archivo} className="flex items-center justify-between px-6 py-4 hover:bg-gray-50">
                   <div>
                     <p className="font-mono text-sm text-black">{r.archivo}</p>
-                    <p className="text-sm text-gray-500">
-                      {fechaHora(r.fecha)} · {tamanio(r.tamanioBytes)}
-                      {r.archivo.includes("pre-restauracion") && " · copia automática previa a una restauración"}
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-500">
+                      <span>
+                        {fechaHora(r.fecha)} · {tamanio(r.tamanioBytes)}
+                      </span>
+                      <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
+                        {ORIGEN[r.origen ?? "manual"]}
+                      </span>
+                      {r.huella ? (
+                        <span
+                          className="inline-flex items-center gap-1 rounded bg-green-50 px-2 py-0.5 text-xs text-green-800"
+                          title={`SHA256 ${r.huella}`}
+                        >
+                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                          Verificado
+                        </span>
+                      ) : (
+                        <span
+                          className="inline-flex items-center gap-1 rounded bg-yellow-50 px-2 py-0.5 text-xs text-yellow-800"
+                          title="Resguardo anterior a la verificación: no tiene huella SHA256"
+                        >
+                          <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                          Sin huella
+                        </span>
+                      )}
                     </p>
                   </div>
                   <div className="flex gap-3">
@@ -169,6 +202,7 @@ const ResguardoPage = () => {
             Se va a reemplazar <strong>toda la información actual</strong> por la del resguardo{" "}
             <span className="font-mono">{aRestaurar?.archivo}</span>.
           </p>
+          <p>Antes de restaurar se verifica que el archivo esté completo y que su huella SHA256 coincida. Si no pasa la verificación, no se toca la base.</p>
           <p>Antes de restaurar se genera automáticamente una copia del estado actual, por si hay que volver atrás.</p>
           <label className="block">
             Escribí <strong>RESTAURAR</strong> para confirmar:
